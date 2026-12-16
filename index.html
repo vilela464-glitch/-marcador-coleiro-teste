@@ -172,11 +172,11 @@ input,select{width:100%;padding:13px;margin:7px 0;background:#0c171f;border:2px 
 #app main>.bird-input{height:clamp(27px,4.8dvh,45px);flex:none;min-height:0;padding:0 8px;text-align:left;background:var(--frame);font-size:16px}
 #app main>.bird-input::placeholder{text-align:left;color:#d7d9da}
 #app .timer{height:clamp(43px,10.5dvh,105px);flex:none;background:var(--frame);font-size:clamp(36px,8.5dvh,82px);line-height:1;color:#fff;letter-spacing:-.04em}
-#app .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:clamp(43px,8.7dvh,82px);gap:var(--gap);flex:none}
+#app .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:clamp(52px,10.44dvh,98px);gap:var(--gap);flex:none}
 #app .metric{background:var(--frame);min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:2px}
 #app .metric:last-child{background:linear-gradient(150deg,#20231c,#1a150a 70%,#604307)}
-#app .pill{font-size:clamp(9px,2.75vw,14px);border:0;background:none;color:#fff;padding:0;white-space:nowrap}
-#app .stat{font-size:clamp(19px,4.7dvh,40px);line-height:1.05;color:var(--gold);font-weight:900;max-width:100%;overflow:hidden}
+#app .pill{font-size:clamp(10px,3.3vw,17px);border:0;background:none;color:#fff;padding:0;white-space:nowrap}
+#app .stat{font-size:clamp(23px,min(5.64dvh,var(--fit,12vw)),48px);line-height:1.05;color:var(--gold);font-weight:900;max-width:100%;overflow:hidden}
 #app .visto{height:clamp(26px,4.5dvh,42px);flex:none;display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;background:var(--frame);font-weight:800;font-size:clamp(10px,3.1vw,16px)}
 #app .visto span+span{border-left:1px solid #a67b2e}
 #app .visto strong{color:var(--gold);font-size:1.43em}
@@ -203,7 +203,7 @@ input,select{width:100%;padding:13px;margin:7px 0;background:#0c171f;border:2px 
 @media (max-height:640px){
  #app{--gap:3px}
  #app .timer{height:clamp(36px,8.8dvh,62px);font-size:clamp(32px,7.5dvh,56px)}
- #app .stats{height:clamp(36px,7.8dvh,53px)}
+ #app .stats{height:clamp(43px,9.36dvh,64px)}
  #app .minute-row{height:clamp(23px,4.8dvh,33px)}
 }
 @media (max-height:430px){
@@ -218,9 +218,10 @@ input,select{width:100%;padding:13px;margin:7px 0;background:#0c171f;border:2px 
 #app .controls{height:clamp(36px,6dvh,54px)}
 #app #time{position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
 #time:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:5px;transform:scaleX(var(--progress,0));transform-origin:left;background:#ffda51}
-#app #time.hit{background:#e42732;color:white;border-color:#ff8178}
+#app #time.hit ~ #add{box-shadow:none}
+#app #time.hit,#app #time.hit ~ #add{background:#e42732;color:white;border-color:#ff8178}
 #app #time.hit:after{background:white}
-#app #guide{flex:0 0 11%;font-size:18px;color:var(--gold)}
+#guide{display:block;width:100%;margin-top:14px;background:#ffd24a;color:#101820;font-weight:800;border:0;border-radius:9px;padding:13px}
 #app .visto.notice{background:#174c33}
 #app .duration button{min-width:0;font-size:clamp(11px,3.4vw,17px)}
 #app .top-actions button{padding:0 1px;font-size:clamp(9px,2.8vw,14px)}
@@ -272,7 +273,7 @@ input,select{width:100%;padding:13px;margin:7px 0;background:#0c171f;border:2px 
 <div id="app" hidden>
 
   <div class="top-actions">
-    <button id="guide" aria-label="Guia do marcador">?</button><button id="sound" type="button" aria-pressed="true">🔊 SOM</button>
+    <button id="sound" type="button" aria-pressed="true">🔊 SOM</button>
     <button id="adminBtn" hidden>⚙ ADMINISTRAR</button>
     <button id="sairBtn">SAIR DA CONTA</button>
   </div>
@@ -1155,7 +1156,7 @@ function criarMarcadorNovo() {
     $("partial").classList.toggle("selected",limit<=180);
     $("partial").textContent=limit<=180?stamp(limit):"PARCIAL";
     $("save").disabled=limit<=180 || s.saved;
-    $("guide").disabled=s.running;
+
     $("minus").disabled = s.finished || s.count === 0;
 
     const minutes = s.elapsed > 0 ? Math.max(10,s.elapsed)/60 : 0;
@@ -1181,6 +1182,14 @@ const projection = s.elapsed > 0
     $("projection").textContent =
       projection.toLocaleString("pt-BR");
 
+    for (const id of ["total","avg","projection"]) {
+      const field=$(id);
+      const len=field.textContent.length;
+      if(field.dataset.len!==String(len)){
+        field.dataset.len=len;
+        field.style.setProperty("--fit","min("+(47/len)+"vw,"+(240/len)+"px)");
+      }
+    }
     $("startPause").textContent =
       s.finished ? "FINALIZADO" :
       s.running ? "PAUSAR" :
@@ -1689,6 +1698,7 @@ show();
       <p>Compartilhe pelo WhatsApp o link do marcador, os planos e o contato para solicitar acesso.</p>
       <button type="button" id="indicarAmigo">Compartilhar pelo WhatsApp</button>
     </div>
+    <button type="button" id="guide" ${s.running?'disabled':''}>${s.running?'Pause a contagem para abrir o guia':'Abrir guia interativo'}</button>
     <details class="how"><summary>Como usar o marcador</summary>
     <p><b>Duração:</b> escolha 10 ou 15 minutos ou uma parcial de 1 a 3 minutos sem histórico.</p>
     <p><b>Contagem:</b> o primeiro toque em +1 inicia o tempo e conta um canto. INICIAR começa com zero. Para continuar após uma pausa, toque em RETOMAR.</p><p><b>Som:</b> toque em SOM para ligar ou desligar o bipe de cada canto.</p>
@@ -1697,9 +1707,10 @@ show();
     <p><b>Nome da ave:</b> ao zerar, o campo fica vazio. O histórico mantém o nome salvo.</p>
     <p><b>Histórico:</b> fica salvo neste navegador, separado por usuário, e não sincroniza entre aparelhos.</p>
     </details>
-    <div class="version">Marcador de Coleiro · V5.4 de teste</div>
+    <div class="version">Marcador de Coleiro · V5.6 de teste</div>
   `);
   $("indicarAmigo").onclick=indicarAmigo;
+  $("guide").onclick=()=>{if(!s.running){closeDialog();step(0)}};
   $("dialogContent").parentElement.scrollTop=0;
 }
 
@@ -1713,17 +1724,17 @@ show();
     [".duration","Escolha a duração","Use 10 ou 15 minutos para uma roda. Para treinar, escolha Parcial e ajuste de 1 a 3 minutos."],
     ["#birdName","Identifique a ave","Escreva o nome do coleiro para encontrar a roda depois no histórico."],
     [".visto","Vistos de 50 cantos","A cada 50 cantos, você completa um visto. Ao atingir cada visto, você vê o tempo decorrido e ouve dois bipes se o som estiver ligado."],
-    ["#add","Marque o primeiro canto","O primeiro toque em +1 inicia o relógio e soma um canto. O relógio pisca em vermelho a cada registro."],
+    ["#add","Marque o primeiro canto","O primeiro toque em +1 inicia o relógio e soma um canto. O relógio e o botão +1 piscam juntos em vermelho a cada registro."],
     ["#startPause","Controle o tempo","Iniciar liga o relógio com zero cantos. Use Pausar e Retomar para interromper e continuar."],
     ["#minus","Corrija um toque","O botão −1 desfaz o último canto, inclusive se o minuto já mudou."],
     [".stats","Confira o ritmo","A previsão estima o total ao fim da roda. Nos primeiros 10 segundos, ela ainda é aproximada."],
     [".minutes","Compare os minutos","A casa verde indica o minuto atual. O traço indica que aquele minuto ainda não começou."],
     ["#sound","Controle o som","Toque em Som para silenciar os bipes. A piscada continua funcionando."],
-    [".actions","Guarde a roda","Salve a contagem antes de zerar. O histórico fica neste navegador. Parciais não são salvas. Para rever o guia, toque em ?."]
+    [".actions","Guarde a roda","Salve a contagem antes de zerar. O histórico fica neste navegador. Parciais não são salvas. Para rever o guia, abra Informações."]
   ];
   let ix=0;
   function endTour(){
-    if(!$("tour").hidden){$("tour").hidden=true;$("app").inert=false;$("guide").focus({preventScroll:true})}
+    if(!$("tour").hidden){$("tour").hidden=true;$("app").inert=false; $("settings").focus({preventScroll:true})}
   }
   function step(i){
     if(i>=steps.length){endTour();return}
@@ -1749,7 +1760,7 @@ show();
     panel.style.top=y+"px";panel.scrollTop=0;
     $("next").focus({preventScroll:true});
   }
-  $("guide").onclick=()=>{if(!s.running)step(0)};
+
   $("skip").onclick=endTour;
   $("prev").onclick=()=>step(Math.max(0,ix-1));
   $("next").onclick=()=>step(ix+1);
@@ -1837,5 +1848,3 @@ function indicarAmigo() {
     "noopener,noreferrer"
   );
 };
-
-</script>
