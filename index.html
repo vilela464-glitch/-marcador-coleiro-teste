@@ -221,11 +221,6 @@ input,select{width:100%;padding:13px;margin:7px 0;background:#0c171f;border:2px 
 #app #time.hit{background:#e42732;color:white;border-color:#ff8178}
 #app #time.hit:after{background:white}
 #app #guide{flex:0 0 11%;font-size:18px;color:var(--gold)}
-#app .visto{height:clamp(36px,5.2dvh,49px);grid-template-columns:1.1fr 1fr}
-#app .visto span:first-child{display:flex;align-items:center;justify-content:space-evenly;height:100%}
-.visto button{height:90%;width:27%;background:#26343c;border:0;border-radius:7px;font-size:16px;color:white}
-.visto button[aria-pressed=true]{background:#ffd24a;color:#101820}
-.visto button:disabled{opacity:1}
 #app .visto.notice{background:#174c33}
 #app .duration button{min-width:0;font-size:clamp(11px,3.4vw,17px)}
 #app .top-actions button{padding:0 1px;font-size:clamp(9px,2.8vw,14px)}
@@ -335,7 +330,7 @@ input,select{width:100%;padding:13px;margin:7px 0;background:#0c171f;border:2px 
         <div class="metric"><div class="pill">MÉDIA / MIN</div><div class="stat" id="avg">0,0</div></div>
         <div class="metric"><div class="pill">PREVISÃO</div><div class="stat" id="projection">0</div></div>
       </div>
-      <div class="visto"><span>VISTO <button id="v50">50</button><button id="v60">60</button></span><span id="vstatus" role="status"></span></div>
+      <div class="visto"><span>VISTO <strong>50</strong></span><span id="vstatus" role="status"></span></div>
       <section class="minutes" aria-label="Cantos por minuto"><div id="minuteRows"></div></section>
       <div class="controls">
         <button class="control play" id="startPause">INICIAR</button>
@@ -1082,11 +1077,12 @@ function criarMarcadorNovo() {
     }, 3000);
   }
 
-  let limit=900, goal=50, flash, notice, noticeText="";
+  const goal=50;
+  let limit=900, flash, notice, noticeText="";
   const stamp = secs => String(Math.floor(secs/60)).padStart(2,"0")+":"+String(Math.floor(secs%60)).padStart(2,"0");
   function statusVisto(){
     $("vstatus").parentElement.classList.toggle("notice",!!noticeText);
-    const txt=noticeText || (1+Math.floor(s.count/goal))+"º · FALTAM "+(goal-s.count%goal);
+    const txt=noticeText || (1+Math.floor(s.count/goal))+"º · "+(goal-s.count%goal===1?"FALTA ":"FALTAM ")+(goal-s.count%goal);
     if($("vstatus").textContent!==txt) $("vstatus").textContent=txt;
   }
   function clearNotice(){
@@ -1102,9 +1098,8 @@ function criarMarcadorNovo() {
       notice=setTimeout(clearNotice,2600);
       beep(1320,0);beep(1760,.12);
       try{navigator.vibrate?.([70,60,70])}catch{}
-    }else beep();
+    }else {if(noticeText) clearNotice();beep();}
   }
-  for(const n of [50,60]) $("v"+n).onclick=()=>{if(!s.started){goal=n;show()}};
   $("partial").onclick=()=>{
     if(s.started)return;
     dialog(`<h2 id="dialogTitle">Contagem parcial</h2><p>De 1 a 3 minutos, sem salvar no histórico.</p>
@@ -1156,10 +1151,6 @@ function criarMarcadorNovo() {
     $("total").textContent = s.count;
     $("time").style.setProperty("--progress",Math.min(1,s.elapsed/limit));
     statusVisto();
-    for(const n of [50,60]){
-      $("v"+n).disabled=s.started;
-      $("v"+n).setAttribute("aria-pressed",String(goal===n));
-    }
     $("partial").disabled=s.started;
     $("partial").classList.toggle("selected",limit<=180);
     $("partial").textContent=limit<=180?stamp(limit):"PARCIAL";
@@ -1380,7 +1371,7 @@ $("add").querySelector("small").textContent =
 
     $("birdName").value = "";
     clearNotice();clearTimeout(flash);$("time").classList.remove("hit");endTour();
-    if(force){goal=50;limit=900;s.target=15;rows()}
+    if(force){limit=900;s.target=15;rows()}
 
     closeDialog();
     show();
@@ -1702,11 +1693,11 @@ show();
     <p><b>Duração:</b> escolha 10 ou 15 minutos ou uma parcial de 1 a 3 minutos sem histórico.</p>
     <p><b>Contagem:</b> o primeiro toque em +1 inicia o tempo e conta um canto. INICIAR começa com zero. Para continuar após uma pausa, toque em RETOMAR.</p><p><b>Som:</b> toque em SOM para ligar ou desligar o bipe de cada canto.</p>
     <p><b>Previsão:</b> nos primeiros 10 segundos, a média e a previsão usam 10 segundos como base. Depois, usam o tempo decorrido.</p>
-    <p><b>Visto:</b> escolha 50 ou 60 antes da roda. O aviso mostra o tempo decorrido. Faltam mostra a distância até o próximo visto. Use −1 para corrigir.</p>
+    <p><b>Visto:</b> a cada 50 cantos. O aviso mostra o tempo decorrido. Faltam mostra a distância até o próximo visto. Use −1 para corrigir.</p>
     <p><b>Nome da ave:</b> ao zerar, o campo fica vazio. O histórico mantém o nome salvo.</p>
     <p><b>Histórico:</b> fica salvo neste navegador, separado por usuário, e não sincroniza entre aparelhos.</p>
     </details>
-    <div class="version">Marcador de Coleiro · V5.3 de teste</div>
+    <div class="version">Marcador de Coleiro · V5.4 de teste</div>
   `);
   $("indicarAmigo").onclick=indicarAmigo;
   $("dialogContent").parentElement.scrollTop=0;
@@ -1721,7 +1712,7 @@ show();
     ["","Guia do marcador","Veja como preparar a roda, marcar os cantos e guardar o resultado."],
     [".duration","Escolha a duração","Use 10 ou 15 minutos para uma roda. Para treinar, escolha Parcial e ajuste de 1 a 3 minutos."],
     ["#birdName","Identifique a ave","Escreva o nome do coleiro para encontrar a roda depois no histórico."],
-    [".visto","Defina o visto","Escolha 50 ou 60 antes de começar. Ao atingir cada visto, você vê o tempo decorrido e ouve dois bipes se o som estiver ligado."],
+    [".visto","Vistos de 50 cantos","A cada 50 cantos, você completa um visto. Ao atingir cada visto, você vê o tempo decorrido e ouve dois bipes se o som estiver ligado."],
     ["#add","Marque o primeiro canto","O primeiro toque em +1 inicia o relógio e soma um canto. O relógio pisca em vermelho a cada registro."],
     ["#startPause","Controle o tempo","Iniciar liga o relógio com zero cantos. Use Pausar e Retomar para interromper e continuar."],
     ["#minus","Corrija um toque","O botão −1 desfaz o último canto, inclusive se o minuto já mudou."],
@@ -1848,5 +1839,3 @@ function indicarAmigo() {
 };
 
 </script>
-</body>
-</html>
